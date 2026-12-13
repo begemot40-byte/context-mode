@@ -5,9 +5,9 @@ import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 import { ADAPTERS, getAdapter } from "../adapters/table.ts";
-import { AGENT_HOME_DIR, PLUGIN_MARKETPLACE_NAME, HOST_NODE_COMMAND, HOST_PLUGINS_DIR_NAME, INSTALLED_PLUGINS_FILE, MCP_ENV_FIELD, OPENCODE_BASE_CONFIG_FILE, OWN_MCP_ENTRY, SERVER_KEY, SETUP_BACKUP_DIR_NAME, TOOL_ORDER } from "../core/contracts/constants.ts";
+import { AGENT_HOME_DIR, DATA_DIR_ENV, HOOKLESS_HOSTS, PLUGIN_MARKETPLACE_NAME, HOST_NODE_COMMAND, HOST_PLUGINS_DIR_NAME, INSTALLED_PLUGINS_FILE, MCP_ENV_FIELD, OPENCODE_BASE_CONFIG_FILE, OWN_MCP_ENTRY, SERVER_KEY, SETUP_BACKUP_DIR_NAME, TOOL_ORDER } from "../core/contracts/constants.ts";
 import type { AgentId, AdapterRow, HostConfigFormat } from "../core/contracts/types.ts";
-import { claudeDirOf, claudeProfileEnv, copilotDirOf, geminiDirOf, kiroDirOf, opencodeCacheDirOf, opencodeDirOf, ownMcpFileOf } from "../core/project/config-dir.ts";
+import { claudeDirOf, claudeProfileEnv, copilotDirOf, dataRootOf, geminiDirOf, kiroDirOf, opencodeCacheDirOf, opencodeDirOf, ownMcpFileOf } from "../core/project/config-dir.ts";
 import { ownMcpValue } from "../core/ops/host-config.ts";
 import { ompImportFiles } from "../core/ops/omp-import.ts";
 import { HOOK_SHAPES, type JsonObject } from "./hook-shapes.ts";
@@ -250,6 +250,10 @@ function cliFor(ctx: SetupContext, id: AgentId): CliPlan | undefined {
     case "pi": return { bin: "pi", install: [["install", ctx.pkgDir]], remove: [["remove", ctx.pkgDir]] };
     // ADR-0026 decision 4: OMP installs from its own plugin store by name (T23, T24).
     case "omp": return { bin: "omp", install: [["plugin", "install", SERVER_KEY]], remove: [["plugin", "uninstall", SERVER_KEY]] };
+    // Hermes (MCP-only): `hermes mcp add` writes the entry into Hermes' own config.yaml (context-mode never edits that
+    // file). Hermes parses --args as a REMAINDER, so --env must precede it; the entry pins CONTEXT_MODE_DATA_DIR so
+    // the server shares the CLI data root (#1318 D-DATA-DIR-ENV-1).
+    case "hermes": return { bin: "hermes", install: [["mcp", "add", SERVER_KEY, "--command", SETUP_NODE, "--env", `${DATA_DIR_ENV}=${dataRootOf(ctx.env, ctx.home)}`, "--args", ...s.slice(1)]], remove: [["mcp", "remove", SERVER_KEY]] };
     default: return undefined;
   }
 }
@@ -275,6 +279,8 @@ const LIST: Partial<Record<AgentId, NonNullable<CheckRow["listCommand"]>>> = {
   omp: { bin: "omp", args: ["plugin", "list"] }, // ADR-0026
   // D-HF-OPENCODE-LIST-1: --pure skips external plugins, so a fresh HOME does not wait on the @opencode-ai/plugin install.
   opencode: { bin: "opencode", args: ["mcp", "list", "--pure"] },
+  // Hermes keeps its MCP entries in config.yaml; `hermes mcp list` prints the registered server names.
+  hermes: { bin: "hermes", args: ["mcp", "list"] },
 };
 
 function hookFilesFor(ctx: SetupContext, id: AgentId): HookFile[] {
@@ -357,7 +363,8 @@ export function buildRegistry(ctx: SetupContext): CheckRow[] {
       goldenPayload: golden(row, ctx.home),
     };
     if (copilotSettings) out.copilotSettings = copilotSettings;
-    if (row.installMode !== "in-process") out.hookCommand = hookCommand;
+    // HOOKLESS_HOSTS: Hermes ships no hooks, so it gets no hookCommand and doctor skips the hook-shape check.
+    if (row.installMode !== "in-process" && !HOOKLESS_HOSTS.includes(id)) out.hookCommand = hookCommand;
     const copy = copyFor(ctx, id);
     if (copy) out.copy = copy;
     const native = NATIVE_PLUGIN[id];

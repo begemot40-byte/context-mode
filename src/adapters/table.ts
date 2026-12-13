@@ -122,6 +122,18 @@ export const ADAPTERS: readonly AdapterRow[] = Object.freeze([
     hookChannel: { kind: "in-process", path: "omp/index.js" }, skillChannel: { kind: "package", path: "skills" }, // D-OMP-SKILLS-1
     decode: pi.decodeOmp, encode: pi.encode, checkPermission: pi.checkPermission, // D-OMP-FIRE-1: agent omp in rows
   },
+  {
+    // Hermes (MCP-only host, no hooks): setup registers the MCP server with `hermes mcp add`; tools reach the
+    // model as mcp__<server>__<tool> (hermes-agent tools/mcp/schema.py), the plain MCP-entry shape. The row
+    // ships no hooks (HOOKLESS_HOSTS, constants.ts); the Claude wire shape is reused in case hooks ever land.
+    id: "hermes", installMode: "mcp-entry", projectSource: "spawn-cwd", toolNamePrefix: "mcp__context-mode__",
+    nativeTools: { shell: ["terminal", "execute_code"], read: ["read_file"], grep: ["search_files"], edit: ["write_file", "patch"], webfetch: ["web_search"] },
+    execReadOnlyHint: false,
+    eventMap: { SessionStart: "SessionStart", UserPromptSubmit: "UserPromptSubmit", PreToolUse: "PreToolUse", PostToolUse: "PostToolUse" },
+    compactDelivery: "none", compactSummary: "none", hookTimeoutMs: HOOK_TIMEOUT_MS, denyChannel: "hint-only",
+    hookChannel: { kind: "package", path: "server.mjs" }, skillChannel: { kind: "package", path: "skills" }, // MCP entry + package skills/: setup writes nothing
+    decode: claudeCode.decode, encode: claudeCode.encode,
+  },
 ] satisfies Row[]);
 
 const BY_ID = new Map<AgentId, AdapterRow>(ADAPTERS.map((r) => [r.id, r]));

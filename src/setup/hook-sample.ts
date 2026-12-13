@@ -62,6 +62,8 @@ export function hookSample(id: AgentId, cwd: string, text: string): HookSample {
     case "kiro":
     case "zcode":
       return { effect, payload: { hook_event_name: event, session_id: SAMPLE_SESSION, cwd, tool_name: tool, tool_input: command } };
+    case "hermes": // HOOKLESS_HOSTS: hookRunsCheck answers before this is reached; the case only keeps the switch exhaustive
+      throw new Error(`hook-runs: ${id} ships no hooks`);
   }
 }
 

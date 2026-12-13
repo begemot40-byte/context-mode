@@ -425,7 +425,7 @@ const READ_IMAGES_AND_PDF: readonly ReadMediaType[] = Object.freeze([...READ_IMA
  *  A host with no checked media path keeps the size deny for every file. */
 export const READ_MEDIA_BY_AGENT: Readonly<Record<AgentId, readonly ReadMediaType[]>> = Object.freeze({
   "claude-code": READ_IMAGES_AND_PDF, gemini: READ_IMAGES_AND_PDF, qwen: READ_IMAGES_AND_PDF, opencode: READ_IMAGES_AND_PDF,
-  pi: READ_IMAGES, omp: READ_IMAGES, vscode: READ_IMAGES, zcode: READ_IMAGES, "copilot-cli": [], codex: [], kiro: [],
+  pi: READ_IMAGES, omp: READ_IMAGES, vscode: READ_IMAGES, zcode: READ_IMAGES, "copilot-cli": [], codex: [], kiro: [], hermes: [], // Hermes is a closed host: no checked media path, the size deny stays for every file
 });
 
 // impl/09 §4 hooks dispatch (DEVIATIONS D-M3-H2-1..6). Keys and texts the dispatch reads; no numbers.
@@ -709,6 +709,7 @@ export const AGENT_HOME_DIR: Readonly<Record<AgentId, readonly string[]>> = Obje
   "claude-code": [".claude"], codex: [".codex"], gemini: [".gemini"], qwen: [".qwen"], "copilot-cli": [".copilot"],
   vscode: [".vscode"], kiro: [".kiro"], zcode: [".zcode"], pi: [".pi"], opencode: [".config", "opencode"],
   omp: [".omp"], // ADR-0026: OMP data and plugins live under ~/.omp
+  hermes: [".hermes"], // Hermes keeps its config and state under its home ($HERMES_HOME, default ~/.hermes)
 });
 export const UPGRADE_RESTART_LINE = "restart needed"; // impl/07 §6 step 8
 export const UPGRADE_HOST_AREA = "host update"; // impl/07 §6 step 4
@@ -830,7 +831,10 @@ export const HOOK_HOST_FILE: Readonly<Record<AgentId, {
   pi: null,
   opencode: null,
   omp: null, // ADR-0026: in-process, no hook file
+  hermes: null, // Hermes runs no hooks: the MCP entry is its only channel
 });
+// Hosts with no hook channel: setup writes no hooks for them and doctor skips their hook checks.
+export const HOOKLESS_HOSTS: readonly AgentId[] = Object.freeze(["hermes"] as const);
 export const TOOL_HOOK_EVENTS: readonly string[] = Object.freeze(["PreToolUse", "PostToolUse"]); // canonical events that carry the matcher
 export const HOOK_MATCHER_FIELD = "matcher";
 export const KIRO_TRIGGER_FIELD = "trigger";
@@ -932,6 +936,7 @@ export const UPGRADE_HOST_COMMAND: Readonly<Record<AgentId, string>> = Object.fr
   vscode: "npm i -g context-mode && context-mode setup --agents vscode",
   kiro: "npm i -g context-mode && context-mode setup --agents kiro",
   zcode: "npm i -g context-mode && context-mode setup --agents zcode",
+  hermes: "npm i -g context-mode && context-mode setup --agents hermes",
 });
 // D-1482-OC1-UPDATE-1 (#1482): OpenCode 1.19 (opencode-ai 1.19.6) updates a plugin with `plugin <module> --global --force`;
 // its `plugin update` installs the npm package `update`. The 1.19 loader calls `server`, so the entry knows the line.

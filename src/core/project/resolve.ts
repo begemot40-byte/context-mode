@@ -39,6 +39,7 @@ function sourceOf(agent: AgentId): ProjectSourceKind {
     case "qwen":
     case "zcode":
     case "opencode":
+    case "hermes": // Hermes runs server.mjs as a plain MCP server: the project is its spawn cwd (row projectSource "spawn-cwd")
       return "spawn-cwd";
     case "pi":
     case "omp": // ADR-0026: OMP passes ctx.cwd like Pi

@@ -80,6 +80,7 @@ Each page gives one command, what setup changes, how to check it, how to remove 
 | Codex | [codex.md](./codex.md) | writes `~/.codex/config.toml`, `~/.codex/hooks.json`, skills | yes, 0.164.0 |
 | Copilot CLI | [copilot-cli.md](./copilot-cli.md) | `copilot mcp add`, writes hooks and skills | yes, 1.0.103 |
 | Gemini CLI | [gemini.md](./gemini.md) | `gemini extensions link --consent` | yes, 0.65.0 |
+| Hermes | [hermes.md](./hermes.md) | `hermes mcp add context-mode` (writes no hooks) | config only: Hermes not run |
 | Kiro | [kiro.md](./kiro.md) | writes `~/.kiro/settings/mcp.json`, hooks and skills | config only: Kiro not installed |
 | OMP | [omp.md](./omp.md) | `omp plugin install context-mode` | yes, 18.20.0 |
 | OpenCode | [opencode.md](./opencode.md) | writes `opencode.json` (MCP and plugin), skills | yes, 1.19.4 |
@@ -137,7 +138,7 @@ If you update with npm yourself (`npm i -g context-mode`), most agents need noth
 | Agent | After `npm i -g` |
 |---|---|
 | Claude Code | Claude Code runs its own copy of the plugin. Run `context-mode setup --repair` (it runs `claude plugin marketplace update context-mode` and `claude plugin update context-mode@context-mode` in the profile it found), or run those two commands yourself. `context-mode doctor` fails with this fix line while the copy is old. |
-| Codex, Copilot CLI, Gemini CLI, Kiro, OMP, OpenCode, Pi, Qwen Code, VS Code, Z Code | Nothing. Restart the agent. |
+| Codex, Copilot CLI, Gemini CLI, Hermes, Kiro, OMP, OpenCode, Pi, Qwen Code, VS Code, Z Code | Nothing. Restart the agent. |
 
 Run `context-mode doctor` to check. It changes nothing.
 

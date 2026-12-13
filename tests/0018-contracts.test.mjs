@@ -33,9 +33,9 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
 
     const SRC = join(dirname(fileURLToPath(import.meta.url)), "../src/core/contracts");
 
-    test("AGENT_IDS has the 10 agents in PRD §3 order, then omp as the 11th (ADR-0026 T17)", () => {
-      assert.deepEqual([...AGENT_IDS], ["claude-code", "codex", "gemini", "qwen", "copilot-cli", "vscode", "kiro", "zcode", "pi", "opencode", "omp"]);
-      assert.equal(AGENT_IDS.length, 11);
+    test("AGENT_IDS has the 10 agents in PRD §3 order, omp as the 11th (ADR-0026 T17), hermes as the 12th (MCP-only host)", () => {
+      assert.deepEqual([...AGENT_IDS], ["claude-code", "codex", "gemini", "qwen", "copilot-cli", "vscode", "kiro", "zcode", "pi", "opencode", "omp", "hermes"]);
+      assert.equal(AGENT_IDS.length, 12);
     });
 
     test("TOOL_ORDER has the 9 tool names in order", () => {
@@ -550,7 +550,8 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
       for (const row of ADAPTERS) {
         const spec = HOOK_HOST_FILE[row.id];
         const ch = row.hookChannel;
-        if (ch.kind === "in-process") { assert.equal(spec, null, `${row.id}: in-process agent has no hook file`); continue; }
+        // in-process agents carry their hooks in the plugin entry; HOOKLESS_HOSTS (hermes, MCP-only) ship no hooks at all.
+        if (ch.kind === "in-process" || C.HOOKLESS_HOSTS.includes(row.id)) { assert.equal(spec, null, `${row.id}: agent with no hook file`); continue; }
         assert.ok(spec !== null, `${row.id}: hook file row missing`);
         assert.equal(spec.root, kinds[ch.kind], `${row.id}: root ${spec.root} vs channel ${ch.kind}`);
         assert.equal(path.join(...spec.file), path.join(...ch.path.split(POSIX_SEP)), `${row.id}: doctor and setup name different hook files`);
